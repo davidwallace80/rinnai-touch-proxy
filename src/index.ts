@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-require('dotenv').config();
+require('dotenv').config({quiet: true});
 import {Logger} from 'tslog';
 import {RinnaiTouchApi} from './RinnaiTouchAPI/api';
 import mqtt, {MqttClient} from 'mqtt';

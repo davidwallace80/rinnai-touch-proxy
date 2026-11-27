@@ -1,4 +1,4 @@
-require('dotenv').config(); // eslint-disable-line
+require('dotenv').config({quiet: true}); // eslint-disable-line
 import _ from 'lodash';
 import {Logger} from 'tslog';
 import * as dgram from 'dgram';
