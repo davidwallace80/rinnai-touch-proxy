@@ -92,20 +92,13 @@ A `docker-compose.yaml` is supplied, which reads its configuration from a `.env`
    cp .env.example .env
    ```
 
-2. Build the proxy. The Dockerfile copies the prebuilt `dist/index.js` into the image, so this must be run first:
-
-   ```bash
-   npm install
-   npm run build
-   ```
-
-3. Build the image and start the container:
+2. Build the image and start the container. The proxy is compiled inside the image, so there is no need to run a build beforehand:
 
    ```bash
    docker compose up -d --build
    ```
 
-After updating the code, repeat steps 2 and 3. Without `--build`, compose reuses the existing `rinnai-touch-proxy:latest` image and the changes will not be picked up.
+After updating the code, repeat step 2. Without `--build`, compose reuses the existing `rinnai-touch-proxy:latest` image and the changes will not be picked up.
 
 The image is only built locally, so `docker compose pull` will not work.
 

@@ -16,17 +16,14 @@
     "src"
   ],
   "dependencies": {
-    "dgram-as-promised": "^5.0.1",
-    "dotenv": "^16.0.3",
-    "json-diff": "^1.0.6",
-    "lodash": "^4.17.21",
-    "mqtt": "^5.7.0",
-    "tslog": "^4.9.2"
+    "dotenv": "^18.0.10",
+    "lodash": "^4.18.1",
+    "mqtt": "^5.16.1",
+    "tslog": "^4.11.0"
   },
   "devDependencies": {
-    "@types/json-diff": "^1.0.3",
-    "@types/lodash": "^4.17.1",
-    "@types/node": "^20.11.24",
+    "@types/lodash": "^4.17.27",
+    "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^7.1.1",
     "@typescript-eslint/parser": "^7.1.1",
     "esbuild": "^0.17.18",
@@ -36,5 +33,10 @@
     "prettier": "^3.2.5",
     "tsx": "^4.7.1",
     "typescript": "^5.0.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }
