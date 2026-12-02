@@ -132,7 +132,9 @@ function publishHaDiscovery(mqttClient: MqttClient) {
     max: 16,
     step: 1,
     state_topic: `${CONFIG_TOPIC}/reverseCycle/fanSpeed`,
-    value_template: `{{ value | int(None) }}`,
+    // controller reports 00 when the fan has no speed (e.g. unit off), which is outside the slider range,
+    // so publish HA's payload_reset value instead and the entity shows as unknown
+    value_template: `{% set speed = value | int(0) %}{{ speed if speed > 0 else 'None' }}`,
     command_topic: CONFIG_CMD_TOPIC,
     // controller reports and confirms fan speed as a zero-padded two digit string
     command_template: `["reverseCycle", "fanSpeed", "{{ '%02d' % (value | int) }}"]`,
