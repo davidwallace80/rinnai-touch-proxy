@@ -2,9 +2,9 @@ import {hvacModes} from './RinnaiTouchAPI/hvacModes';
 import {CONFIG_CMD_TOPIC, CONFIG_TOPIC, HVAC_MODE_CMD_TOPIC, ONLINE_TOPIC} from './topics';
 
 const OPERATING_STATE_LABELS = {off: 'Off', on: 'On', fan: 'Fan Only'};
-// entity names and ids per service; reverse cycle keeps the ids it was first published with
+// entity names and ids per service; reverse cycle keeps the unique ids it was first published with
 const HA_SERVICE_INFO = {
-  reverseCycle: {id: 'reverse_cycle', name: 'Reverse Cycle', climateId: 'zone_common', climateName: 'Zone Control'},
+  reverseCycle: {id: 'reverse_cycle', name: 'Reverse Cycle', climateId: 'zone_common', climateName: 'Reverse Cycle Zone Control'},
   gasHeating: {id: 'gas_heating', name: 'Gas Heating', climateId: 'gas_heating_zone_common', climateName: 'Gas Heating Zone Control'},
   addonCooling: {id: 'addon_cooling', name: 'Add-on Cooling', climateId: 'addon_cooling_zone_common', climateName: 'Add-on Cooling Zone Control'},
 };
