@@ -9,7 +9,7 @@ The MQTT proxy translates MQTT commands into raw commands understood by the WiFi
 ## Features
 
 - **Control Brivis/Rinnai systems via MQTT**: Send commands to an MQTT topic that the proxy translates into commands the WiFi module understands.
-- **Home Assistant Integration**: Static discovery configuration is published for Home Assistant, allowing for automatic integration with a Reverse Cycle system.
+- **Home Assistant Integration**: Discovery configuration is published for the services installed on the controller, allowing for automatic integration with Home Assistant.
 - **Supports multiple systems**: While the focus of this implementation is on Reverse Cycle systems, it can support other Brivis/Rinnai systems, though it has not been thoroughly tested.
 
 ## Requirements
@@ -41,6 +41,10 @@ The MQTT proxy translates MQTT commands into raw commands understood by the WiFi
    RINNAI_HOST=<your-rinnai-host-ip> #optional - self (UDP) discovery will be used if not specified. note. will not work in docker.
    RINNAI_PORT=<your-rinnai-port> #optional - self (UDP) discovery will be used if not specified. note. will not work in docker.
    LOG_LEVEL=3
+   HA_DISCOVERY=true # optional - set to false to publish no Home Assistant discovery, and remove any published before.
+   HA_SERVICES= # optional - comma separated services to publish to Home Assistant, e.g. reverseCycle,gasHeating. unset publishes every installed service, none publishes no services.
+   HA_CURRENT_TEMP_TOPIC= # optional - MQTT topic for the climate's current temperature, instead of the controller's. see Current Temperature below.
+   HA_CURRENT_TEMP_TEMPLATE= # optional - template to extract the temperature from the topic's payload, e.g. {{ value_json.temperature }}
    ```
 
 4. Run the proxy:
@@ -62,21 +66,68 @@ Example command to turn on Reverse Cycle mode:
 ["reverseCycle", "operatingState", "on"]
 ```
 
+### HVAC Mode Topic
+
+Publish a Home Assistant HVAC mode to `rinnaitouch/hvacmode/<service>`, e.g. `cool` to **rinnaitouch/hvacmode/reverseCycle**. The proxy sends the commands the controller needs in order, e.g. turning a unit in Fan Only mode off and back on before setting the mode, as the controller only accepts a change between On and Fan Only via Off.
+
+| Service | Modes |
+| --- | --- |
+| reverseCycle | `off`, `fan_only`, `cool`, `heat`, `heat_cool` |
+| gasHeating | `off`, `fan_only`, `heat` |
+| addonCooling | `off`, `fan_only`, `cool` |
+
+The result of a command or HVAC mode change is published to **rinnaitouch/command/success**.
+
 ### Config Topic
 
-Config can be retreieved from the MQTT topic: **rinnaitouch/config**
+Config can be retreieved from the MQTT topic: **rinnaitouch/config**. Each setting is also published to its own topic, e.g. **rinnaitouch/config/reverseCycle/setTemp**, along with the current HVAC mode, e.g. **rinnaitouch/config/reverseCycle/hvacMode**.
 
 ## Home Assistant Integration
 
-The proxy automatically publishes Home Assistant discovery configuration for Reverse Cycle systems to the MQTT topic homeassistant. This will allow Home Assistant to automatically detect and control your air conditioning system.
+The proxy automatically publishes Home Assistant discovery configuration to the MQTT topic homeassistant for each service installed on the controller, or the services listed in `HA_SERVICES`. This will allow Home Assistant to automatically detect and control your air conditioning system. Entities that are no longer published, e.g. after removing a service from `HA_SERVICES`, are removed from Home Assistant.
 
-Currently supported entities:
+**Note**: Only reverse cycle has been tested. Gas heating and add-on cooling entities are published when installed, but have not been tested against real hardware; the proxy logs a warning for them on start up. Evaporative cooling is not supported.
 
-- Status Sensor: Reports the online status of the proxy.
-- Reverse Cycle Status: Reports the Reverse Cycle operating state (Off, On or Fan Only).
-- Reverse Cycle Off / On / Fan Only Buttons: Set the Reverse Cycle operating state. The controller only accepts a change between On and Fan Only via Off.
-- Reverse Cycle Fan Speed: Slider to set the fan speed (1-16).
-- Zone Control: Controls the system's mode (cooling, heating, etc.) and set temperature.
+Entities published for every system:
+
+- Proxy Status: Reports the online status of the proxy.
+- System Status: Reports a fault on the system, with the full config as attributes.
+
+Entities published for each service:
+
+- Zone Control: Controls the HVAC mode (off, fan only, cooling, heating, etc.) and set temperature, and shows the current temperature.
+- Status: Reports the operating state (Off, On or Fan Only).
+- Fan Speed: Slider to set the fan speed (1-16).
+
+Additional entities published for reverse cycle:
+
+- Calling Cooling / Calling Heat: Whether the system is calling for cooling or heating.
+- Compressor / Fan: Whether the compressor and fan are running.
+
+### Current Temperature
+
+Zone Control shows the temperature measured by the controller. If your controller doesn't report one, or you'd rather use a sensor in another room, set `HA_CURRENT_TEMP_TOPIC` to an MQTT topic carrying the temperature, and `HA_CURRENT_TEMP_TEMPLATE` if it needs extracting from a JSON payload, e.g. for a Zigbee2MQTT sensor:
+
+```env
+HA_CURRENT_TEMP_TOPIC=zigbee2mqtt/lounge_sensor
+HA_CURRENT_TEMP_TEMPLATE={{ value_json.temperature }}
+```
+
+For a Home Assistant sensor that isn't already on MQTT, publish it with the [MQTT Statestream](https://www.home-assistant.io/integrations/mqtt_statestream/) integration, using a base topic other than `homeassistant`:
+
+```yaml
+mqtt_statestream:
+  base_topic: hastates
+  include:
+    entities:
+      - sensor.lounge_temperature
+```
+
+and point the proxy at its state topic, with no template needed:
+
+```env
+HA_CURRENT_TEMP_TOPIC=hastates/sensor/lounge_temperature/state
+```
 
 ## Docker
 
