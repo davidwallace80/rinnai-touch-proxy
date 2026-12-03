@@ -152,7 +152,7 @@ export class RinnaiTouchNet extends EventEmitter {
       });
 
       this._tcpClient.on('close', async hadError => {
-        if (this._tcpClient) {
+        if (!this._tcpClient.destroyed) {
           this.log.warn(`connection still open to ${this.host}:${this.port}, forcing disconnect.`);
           this._tcpClient.destroy(); // Ensure the socket is closed
         }
@@ -174,6 +174,8 @@ export class RinnaiTouchNet extends EventEmitter {
           await delay(5000); // adding delay to prevent rinnai touch module to refuse connection.
           this.connectionAttempt++;
           await this.connect();
+          // settle this connect() too, in case the connection closed before it resolved, or callers awaiting it hang forever
+          resolve();
         }
       });
     });
@@ -203,9 +205,27 @@ export class RinnaiTouchNet extends EventEmitter {
     });
   }
 
-  disconnect() {
+  // closes the connection, resolving once it has closed, or after the timeout if the module doesn't respond.
+  disconnect(timeout = 2000): Promise<void> {
     this.reconnect = false;
     this.connectionAttempt = 1;
-    this._tcpClient.end();
+    clearInterval(this.keepAliveId);
+
+    const client = this._tcpClient;
+    if (!client || client.destroyed) {
+      return Promise.resolve();
+    }
+
+    return new Promise(resolve => {
+      const timer = setTimeout(() => {
+        this.log.warn(`no response closing connection to ${this.host}:${this.port}, forcing disconnect.`);
+        client.destroy();
+      }, timeout);
+      client.once('close', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      client.end();
+    });
   }
 }
