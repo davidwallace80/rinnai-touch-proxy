@@ -74,7 +74,8 @@ export function serviceHaEntities(service: string, currentTemp?: HaCurrentTemp):
         temperature_command_template: `["${service}", "setTemp", "{{value|int}}"]`,
         temperature_unit: 'C',
         temp_step: 1,
-        precision: 1.0,
+        // shows the current temperature in tenths; the setpoint still moves and is sent in whole degrees (temp_step, command template)
+        precision: 0.1,
         min_temp: 8,
         max_temp: 30,
       },
