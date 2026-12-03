@@ -91,10 +91,27 @@ async function main() {
 
   // Rinnai Touch setup
   const rinnaiTouch = RINNAI_HOST && RINNAI_PORT ? new RinnaiTouchApi(RINNAI_HOST, RINNAI_PORT) : new RinnaiTouchApi();
+  let mqttClient: MqttClient | undefined;
+
+  // shut down cleanly on docker stop (SIGTERM) and ctrl+c (SIGINT). closing the connection properly lets the
+  // rinnai touch module free it straight away; a lingering connection makes it refuse the next one.
+  const shutdown = async (signal: string) => {
+    log.info(`received ${signal}, stopping rinnai touch proxy...`);
+    await rinnaiTouch.disconnect();
+    if (mqttClient) {
+      mqttClient.publish(ONLINE_TOPIC, 'false', {retain: true}); // a clean disconnect doesn't send the will message
+      await mqttClient.endAsync();
+      log.info('disconnected mqtt broker.');
+    }
+    process.exit(0);
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
   await rinnaiTouch.connect();
 
   // MQTT setup
-  const mqttClient = mqtt.connect({
+  mqttClient = mqtt.connect({
     host: MQTT_HOST,
     port: MQTT_PORT,
     keepalive: 15,
@@ -169,16 +186,6 @@ async function main() {
 
   // stop service from exiting
   setInterval(() => {}, 10 * 60 * 1000);
-
-  // Clean up on exit
-  process.on('SIGINT', async () => {
-    log.info('stopping rinnai touch proxy...');
-    rinnaiTouch.disconnect();
-    mqttClient.end(false, undefined, () => {
-      log.info('disconnected mqtt broker.');
-    });
-    process.exit();
-  });
 }
 
 main().catch(err => log.error(`error in main: ${err.message}`));
