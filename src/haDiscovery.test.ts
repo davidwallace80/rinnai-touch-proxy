@@ -23,7 +23,7 @@ test('reverse cycle keeps its existing entity ids and names', () => {
   assert.deepEqual(ids(plan.publish), REVERSE_CYCLE_ENTITIES);
 
   const names = Object.fromEntries(plan.publish.map(e => [e.config.unique_id, e.config.name]));
-  assert.equal(names.rinnai_touch_proxy_zone_common, 'Zone Control');
+  assert.equal(names.rinnai_touch_proxy_zone_common, 'Reverse Cycle Zone Control');
   assert.equal(names.rinnai_touch_proxy_reverse_cycle_operating_state_sensor, 'Reverse Cycle Status');
   assert.equal(names.rinnai_touch_proxy_reverse_cycle_fan_speed, 'Reverse Cycle Fan Speed');
   assert.equal(names.rinnai_touch_proxy_reverse_cycle_cooling_called, 'Reverse Cycle Calling Cooling');
